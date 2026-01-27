@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://dgii-extractor/schemas/IT1.json",
+  "title": "IT1 ITBIS Declaration",
+  "description": "Schema for IT1 (ITBIS) tax declaration data extracted from DGII",
+  "type": "object",
+  "required": ["metadata", "casillas"],
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "description": "Document metadata",
+      "required": ["rnc", "periodo", "fechaExtraccion"],
+      "properties": {
+        "rnc": {
+          "type": "string",
+          "description": "Registro Nacional del Contribuyente (9 digits)",
+          "pattern": "^[0-9]{9}$"
+        },
+        "razonSocial": {
+          "type": "string",
+          "description": "Company or person name"
+        },
+        "periodo": {
+          "type": "string",
+          "description": "Declaration period in YYYYMM format",
+          "pattern": "^[0-9]{6}$"
+        },
+        "tipoDeclaracion": {
+          "type": "string",
+          "description": "Declaration type",
+          "enum": ["Normal", "Rectificativa"]
+        },
+        "fechaExtraccion": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of extraction"
+        },
+        "version": {
+          "type": "string",
+          "description": "Schema version",
+          "default": "1.0.0"
+        }
+      }
+    },
+    "casillas": {
+      "type": "object",
+      "description": "Form field values (CAS boxes)",
+      "additionalProperties": {
+        "type": "string",
+        "description": "Field value (numeric as string)"
+      },
+      "propertyNames": {
+        "pattern": "^cas[0-9]+$"
+      }
+    }
+  },
+  "examples": [
+    {
+      "metadata": {
+        "rnc": "123456789",
+        "razonSocial": "EMPRESA EJEMPLO SRL",
+        "periodo": "202501",
+        "tipoDeclaracion": "Normal",
+        "fechaExtraccion": "2025-01-27T12:00:00.000Z",
+        "version": "1.0.0"
+      },
+      "casillas": {
+        "cas001": "1500000.00",
+        "cas002": "270000.00",
+        "cas016": "0.00",
+        "cas1003": "50000.00"
+      }
+    }
+  ]
+}

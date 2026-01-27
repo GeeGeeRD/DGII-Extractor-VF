@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "DGII Extractor",
+  "version": "1.0.0",
+  "description": "Extrae datos de formularios IT1 (ITBIS) desde la Oficina Virtual de la DGII",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "*://*.dgii.gov.do/*"
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://dgii.gov.do/ofv/Documentos/admDocumentos.aspx*"],
+      "js": ["content/extractor.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

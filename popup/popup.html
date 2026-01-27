@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DGII Extractor</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            width: 320px;
+            padding: 16px;
+            background: #f5f5f5;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .header h1 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+
+        .logo {
+            width: 32px;
+            height: 32px;
+            background: #2196F3;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .status-card {
+            background: white;
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-label {
+            font-size: 13px;
+            color: #666;
+        }
+
+        .status-value {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .status-value.detected {
+            color: #4CAF50;
+        }
+
+        .status-value.not-detected {
+            color: #f44336;
+        }
+
+        .status-value.pending {
+            color: #FF9800;
+        }
+
+        .stats {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .stat-item {
+            flex: 1;
+            text-align: center;
+            padding: 8px;
+            background: #f9f9f9;
+            border-radius: 6px;
+        }
+
+        .stat-number {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2196F3;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #888;
+            margin-top: 2px;
+        }
+
+        .actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: #2196F3;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #1976D2;
+        }
+
+        .btn-secondary {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #388E3C;
+        }
+
+        .preview {
+            background: white;
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .preview.visible {
+            display: block;
+        }
+
+        .preview-header {
+            font-size: 13px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .preview-content {
+            font-size: 12px;
+            color: #666;
+            max-height: 120px;
+            overflow-y: auto;
+            background: #f9f9f9;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+
+        .message {
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            margin-bottom: 12px;
+            display: none;
+        }
+
+        .message.visible {
+            display: block;
+        }
+
+        .message.error {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .message.success {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .message.info {
+            background: #e3f2fd;
+            color: #1565c0;
+        }
+
+        .footer {
+            margin-top: 12px;
+            text-align: center;
+            font-size: 11px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">IT1</div>
+        <h1>DGII Extractor</h1>
+    </div>
+
+    <div id="message" class="message"></div>
+
+    <div class="status-card">
+        <div class="status-row">
+            <span class="status-label">Estado</span>
+            <span id="status" class="status-value pending">Verificando...</span>
+        </div>
+        <div id="stats" class="stats" style="display: none;">
+            <div class="stat-item">
+                <div id="inputCount" class="stat-number">0</div>
+                <div class="stat-label">Inputs</div>
+            </div>
+            <div class="stat-item">
+                <div id="selectCount" class="stat-number">0</div>
+                <div class="stat-label">Selects</div>
+            </div>
+            <div class="stat-item">
+                <div id="totalCount" class="stat-number">0</div>
+                <div class="stat-label">Total</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="preview" class="preview">
+        <div class="preview-header">Vista Previa de Datos</div>
+        <div id="previewContent" class="preview-content"></div>
+    </div>
+
+    <div class="actions">
+        <button id="extractBtn" class="btn-primary" disabled>Extraer Datos</button>
+        <button id="downloadBtn" class="btn-secondary" disabled>Descargar JSON</button>
+    </div>
+
+    <div class="footer">
+        DGII Extractor v1.0.0
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>

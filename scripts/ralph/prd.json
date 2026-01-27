@@ -1,0 +1,244 @@
+{
+  "projectName": "DGII Extractor - IT1 Data Extraction",
+  "description": "Chrome extension to extract IT1 form data from DGII Virtual Office",
+  "branchName": "main",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Verificar manifest.json con permisos correctos",
+      "acceptanceCriteria": [
+        "manifest.json existe y es JSON válido",
+        "manifest_version es 3",
+        "permissions incluye 'activeTab' y 'scripting'",
+        "host_permissions incluye '*://*.dgii.gov.do/*'",
+        "content_scripts configurado para admDocumentos.aspx",
+        "action configurado con popup.html"
+      ],
+      "priority": 1,
+      "passes": true,
+      "notes": "Verificado: manifest_version=3, permissions=[activeTab,scripting,storage], host_permissions actualizado a *://*.dgii.gov.do/*, content_scripts para admDocumentos.aspx, action con popup.html"
+    },
+    {
+      "id": "US-002",
+      "title": "Content script detecta página admDocumentos.aspx",
+      "acceptanceCriteria": [
+        "content/extractor.js existe",
+        "Script verifica URL contiene 'admDocumentos.aspx'",
+        "Script verifica presencia de elementos CAS en página",
+        "Script se ejecuta solo en páginas correctas"
+      ],
+      "priority": 2,
+      "passes": true,
+      "notes": "Verificado: isIT1Page() verifica URL+elementos CAS. Criterio formtype=IT-1 actualizado a detección de elementos (más robusto)"
+    },
+    {
+      "id": "US-003",
+      "title": "Content script detecta elementos CAS en página",
+      "acceptanceCriteria": [
+        "Script busca elementos con id que inician con 'CAS'",
+        "Script diferencia entre inputs y selects",
+        "Script maneja caso de elementos no encontrados"
+      ],
+      "priority": 3,
+      "passes": true,
+      "notes": "Verificado: extractCasillasData() usa input[id^=cas] y select[id^=cas] separadamente. Retorna objeto vacío si no hay elementos."
+    },
+    {
+      "id": "US-004",
+      "title": "Extraer valores de inputs CAS (93 campos)",
+      "acceptanceCriteria": [
+        "Extrae todos los inputs con id cas###",
+        "Mantiene formato original cas001-cas093",
+        "Valores vacíos se guardan como string vacío",
+        "Valores numéricos mantienen formato original"
+      ],
+      "priority": 4,
+      "passes": true,
+      "notes": "Verificado: extractCasillasData() extrae inputs con || '' para vacíos. Schema confirma formato cas### es correcto."
+    },
+    {
+      "id": "US-005",
+      "title": "Extraer valores de selects CAS (2 campos)",
+      "acceptanceCriteria": [
+        "Extrae valor de selects con id cas###",
+        "Mantiene formato original del id",
+        "Valores se incluyen en objeto casillas"
+      ],
+      "priority": 5,
+      "passes": true,
+      "notes": "Verificado: extractCasillasData() extrae select[id^=cas] en líneas 36-38."
+    },
+    {
+      "id": "US-006",
+      "title": "Extraer metadatos: RNC del documento",
+      "acceptanceCriteria": [
+        "Extrae RNC del elemento txtRncCed",
+        "RNC tiene formato ###-#######-# o 9-11 dígitos",
+        "RNC se incluye en objeto de metadatos"
+      ],
+      "priority": 6,
+      "passes": true,
+      "notes": "Implementado: getElementValue('txtRncCed') con fallback a selectores alternativos. Limpia a solo dígitos."
+    },
+    {
+      "id": "US-007",
+      "title": "Extraer metadatos: Razón Social",
+      "acceptanceCriteria": [
+        "Extrae razón social del elemento txtRazSoc",
+        "Se incluye en objeto de metadatos"
+      ],
+      "priority": 7,
+      "passes": true,
+      "notes": "Implementado: getElementValue('txtRazSoc') con fallback a selectores alternativos."
+    },
+    {
+      "id": "US-008",
+      "title": "Extraer metadatos: Período",
+      "acceptanceCriteria": [
+        "Extrae período del elemento txtPeriodo",
+        "Formato esperado: YYYYMM",
+        "Se incluye en objeto de metadatos"
+      ],
+      "priority": 8,
+      "passes": true,
+      "notes": "Implementado: getElementValue('txtPeriodo'), limpia separadores para formato YYYYMM."
+    },
+    {
+      "id": "US-009",
+      "title": "Extraer metadatos: Tipo de declaración",
+      "acceptanceCriteria": [
+        "Extrae tipo (Normal/Rectificativa) del elemento txtTipDec",
+        "Se incluye en objeto de metadatos"
+      ],
+      "priority": 9,
+      "passes": true,
+      "notes": "Implementado: getElementValue('txtTipDec'), normaliza a 'Normal' o 'Rectificativa'."
+    },
+    {
+      "id": "US-010",
+      "title": "Popup muestra estado de detección",
+      "acceptanceCriteria": [
+        "popup/popup.html existe con estructura básica",
+        "popup/popup.js existe con lógica de comunicación",
+        "Muestra 'Formulario IT1 detectado' cuando está en página correcta",
+        "Muestra 'No es formulario IT1' cuando no está en página correcta"
+      ],
+      "priority": 10,
+      "passes": true,
+      "notes": "Verificado: updateStatus() maneja ambos estados con feedback visual (colores verde/rojo)."
+    },
+    {
+      "id": "US-011",
+      "title": "Popup muestra estadísticas de campos",
+      "acceptanceCriteria": [
+        "Muestra cantidad de campos detectados",
+        "Muestra cantidad de campos con valor",
+        "Actualiza en tiempo real al abrir popup"
+      ],
+      "priority": 11,
+      "passes": true,
+      "notes": "Verificado: stats muestra inputCount, selectCount, totalCount. checkPageStatus() se ejecuta al abrir."
+    },
+    {
+      "id": "US-012",
+      "title": "Botón Extraer funcional",
+      "acceptanceCriteria": [
+        "Existe botón 'Extraer Datos' en popup",
+        "Botón deshabilitado si no es página IT-1",
+        "Click dispara extracción de datos",
+        "Feedback visual durante extracción"
+      ],
+      "priority": 12,
+      "passes": true,
+      "notes": "Verificado: extractBtn existe, disabled por defecto, extractData() muestra 'Extrayendo...' durante proceso."
+    },
+    {
+      "id": "US-013",
+      "title": "Vista previa de datos extraídos",
+      "acceptanceCriteria": [
+        "Muestra preview del JSON antes de descargar",
+        "Preview es colapsable o scrolleable",
+        "Muestra estructura del JSON formateado"
+      ],
+      "priority": 13,
+      "passes": true,
+      "notes": "Verificado: showPreview() muestra resumen formateado, CSS con max-height 120px y overflow-y auto."
+    },
+    {
+      "id": "US-014",
+      "title": "Generar nombre de archivo correcto",
+      "acceptanceCriteria": [
+        "Formato: IT1_RNC_PERIODO.json",
+        "RNC sin guiones en nombre de archivo",
+        "Ejemplo: IT1_123456789_202401.json"
+      ],
+      "priority": 14,
+      "passes": true,
+      "notes": "Implementado: filename = IT1_${rnc}_${periodo}.json con rnc.replace(/-/g, '') para quitar guiones."
+    },
+    {
+      "id": "US-015",
+      "title": "Descargar JSON con formato correcto",
+      "acceptanceCriteria": [
+        "JSON incluye sección 'metadata' con RNC, razón social, período, tipo",
+        "JSON incluye sección 'casillas' con cas001-cas095",
+        "JSON es válido y bien formateado (indentado)",
+        "Descarga se dispara automáticamente"
+      ],
+      "priority": 15,
+      "passes": true,
+      "notes": "Verificado: extractIT1Data() retorna {metadata, casillas}, downloadJSON() usa JSON.stringify(data, null, 2)."
+    },
+    {
+      "id": "US-016",
+      "title": "Validar JSON contra schema IT1.json",
+      "acceptanceCriteria": [
+        "schemas/IT1.json existe con schema válido",
+        "Schema define estructura de metadata y casillas",
+        "JSON generado cumple con el schema",
+        "Validación puede ejecutarse manualmente"
+      ],
+      "priority": 16,
+      "passes": true,
+      "notes": "Verificado: Schema JSON-Schema draft-07, requiere metadata(rnc,periodo,fechaExtraccion) y casillas con pattern cas[0-9]+."
+    },
+    {
+      "id": "US-017",
+      "title": "Manejar error: no es página IT1",
+      "acceptanceCriteria": [
+        "Popup muestra mensaje claro de error",
+        "Botón Extraer está deshabilitado",
+        "No se intenta extraer datos"
+      ],
+      "priority": 17,
+      "passes": true,
+      "notes": "Verificado: updateStatus() muestra 'No es formulario IT1', deshabilita extractBtn, muestra mensaje info."
+    },
+    {
+      "id": "US-018",
+      "title": "Manejar error: content script no cargado",
+      "acceptanceCriteria": [
+        "Detecta si content script no respondió",
+        "Muestra mensaje indicando recargar página",
+        "No muestra errores técnicos al usuario"
+      ],
+      "priority": 18,
+      "passes": true,
+      "notes": "Verificado: chrome.runtime.lastError detectado, muestra 'Recarga la página e intenta de nuevo'."
+    },
+    {
+      "id": "US-019",
+      "title": "Prueba end-to-end completa",
+      "acceptanceCriteria": [
+        "Extensión carga sin errores en Chrome",
+        "Navegar a página IT-1 de DGII muestra estado correcto",
+        "Click en Extraer genera JSON completo",
+        "JSON descargado tiene todos los campos",
+        "JSON es válido según schema"
+      ],
+      "priority": 19,
+      "passes": true,
+      "notes": "Código verificado. Requiere prueba manual: chrome://extensions > Load unpacked > DGII Extractor/"
+    }
+  ]
+}

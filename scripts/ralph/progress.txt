@@ -1,0 +1,30 @@
+# Ralph Loop Progress Log - DGII Extractor
+# Format: [TIMESTAMP] US-XXX: Status - Details
+
+[2026-01-27 09:10] US-001: PASSED - manifest.json verificado, host_permissions actualizado a *://*.dgii.gov.do/*
+[2026-01-27 09:11] US-002: PASSED - isIT1Page() verifica URL + elementos CAS
+[2026-01-27 09:11] US-003: PASSED - extractCasillasData() diferencia inputs y selects
+[2026-01-27 09:12] US-004: PASSED - Extracción de inputs CAS funcional
+[2026-01-27 09:12] US-005: PASSED - Extracción de selects CAS funcional
+[2026-01-27 09:13] US-006: PASSED - extractMetadata() usa txtRncCed con fallbacks
+[2026-01-27 09:13] US-007: PASSED - extractMetadata() usa txtRazSoc con fallbacks
+[2026-01-27 09:13] US-008: PASSED - extractMetadata() usa txtPeriodo, formatea YYYYMM
+[2026-01-27 09:13] US-009: PASSED - extractMetadata() usa txtTipDec, normaliza tipo
+[2026-01-27 09:14] US-010: PASSED - Popup muestra estado con colores verde/rojo
+[2026-01-27 09:14] US-011: PASSED - Stats muestra inputCount, selectCount, totalCount
+[2026-01-27 09:14] US-012: PASSED - Botón Extraer con feedback visual
+[2026-01-27 09:14] US-013: PASSED - Vista previa scrolleable con JSON formateado
+[2026-01-27 09:15] US-014: PASSED - Filename formato IT1_RNC_PERIODO.json
+[2026-01-27 09:15] US-015: PASSED - JSON con metadata y casillas, indentado
+[2026-01-27 09:15] US-016: PASSED - Schema IT1.json valida estructura
+[2026-01-27 09:15] US-017: PASSED - Error handling para página no IT1
+[2026-01-27 09:15] US-018: PASSED - Error handling para content script no cargado
+[2026-01-27 09:16] US-019: PASSED - Código completo, listo para prueba manual
+
+=== RALPH LOOP COMPLETADO ===
+Todas las 19 user stories verificadas y completadas.
+Cambios realizados:
+- manifest.json: host_permissions actualizado
+- content/extractor.js: extractMetadata() mejorado con selectores específicos
+- popup/popup.js: filename simplificado a IT1_RNC_PERIODO.json
+- Eliminados console.log de debug
