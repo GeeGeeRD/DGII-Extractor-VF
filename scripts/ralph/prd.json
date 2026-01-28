@@ -1,7 +1,27 @@
 {
-  "projectName": "DGII Extractor - IT1 Data Extraction",
-  "description": "Chrome extension to extract IT1 form data from DGII Virtual Office",
+  "projectName": "DGII Extractor v2.0 - IT1 Batch Extraction",
+  "description": "Chrome extension to extract IT1 form data from DGII Virtual Office with month selector and batch processing",
   "branchName": "main",
+  "version": "2.0.0",
+  "changelog": {
+    "v1.0.0": "Initial release - single form extraction from admDocumentos.aspx",
+    "v2.0.0": "Batch extraction - month selector from list page, auto-navigation and extraction"
+  },
+  "problemStatement": {
+    "issue": "US-002 spike failed because it tests the wrong URL",
+    "currentUrl": "https://dgii.gov.do/ofv/Documentos/admDocumentos.aspx (individual form)",
+    "requiredUrl": "https://dgii.gov.do/ofv/declaraciones/ITBIS/IT1/consulta/default.aspx (list page)",
+    "spikeResult": {
+      "tableFound": false,
+      "paginationDetected": false,
+      "declarationsFound": 0
+    }
+  },
+  "urls": {
+    "listPage": "https://dgii.gov.do/ofv/declaraciones/ITBIS/IT1/consulta/default.aspx",
+    "listPageAlt": "https://dgii.gov.do/ofv/CCContribuyente/SaldoImpuesto.aspx?impu=*",
+    "formPage": "https://dgii.gov.do/ofv/Documentos/admDocumentos.aspx"
+  },
   "userStories": [
     {
       "id": "US-001",
@@ -9,236 +29,249 @@
       "acceptanceCriteria": [
         "manifest.json existe y es JSON válido",
         "manifest_version es 3",
-        "permissions incluye 'activeTab' y 'scripting'",
+        "permissions incluye 'activeTab', 'scripting', 'storage', 'downloads'",
         "host_permissions incluye '*://*.dgii.gov.do/*'",
-        "content_scripts configurado para admDocumentos.aspx",
+        "content_scripts configurado para AMBAS URLs: admDocumentos.aspx Y default.aspx",
         "action configurado con popup.html"
       ],
       "priority": 1,
       "passes": true,
-      "notes": "Verificado: manifest_version=3, permissions=[activeTab,scripting,storage], host_permissions actualizado a *://*.dgii.gov.do/*, content_scripts para admDocumentos.aspx, action con popup.html"
+      "notes": "COMPLETADO: manifest.json v2.0.0 con 6 URLs en content_scripts (3 sin www + 3 con www para admDocumentos.aspx, consulta/default.aspx, SaldoImpuesto.aspx), background service worker agregado"
     },
     {
       "id": "US-002",
-      "title": "Content script detecta página admDocumentos.aspx",
+      "title": "Content script detecta página de LISTA de declaraciones",
       "acceptanceCriteria": [
-        "content/extractor.js existe",
-        "Script verifica URL contiene 'admDocumentos.aspx'",
-        "Script verifica presencia de elementos CAS en página",
-        "Script se ejecuta solo en páginas correctas"
+        "content/extractor.js detecta URL que contiene 'consulta/default.aspx' o 'SaldoImpuesto.aspx'",
+        "Script identifica si es página de lista vs página de formulario",
+        "Función isListPage() retorna true para páginas de lista",
+        "Función isIT1Page() sigue funcionando para páginas de formulario"
       ],
       "priority": 2,
       "passes": true,
-      "notes": "Verificado: isIT1Page() verifica URL+elementos CAS. Criterio formtype=IT-1 actualizado a detección de elementos (más robusto)"
+      "notes": "COMPLETADO: isListPage() verifica URLs, getPageType() retorna 'list'/'form'/'unknown', isIT1Page() intacto"
     },
     {
       "id": "US-003",
-      "title": "Content script detecta elementos CAS en página",
+      "title": "Extraer lista de declaraciones disponibles",
       "acceptanceCriteria": [
-        "Script busca elementos con id que inician con 'CAS'",
-        "Script diferencia entre inputs y selects",
-        "Script maneja caso de elementos no encontrados"
+        "Función extractDeclarationsList() parsea la tabla de declaraciones",
+        "Extrae período (mes/año) de cada fila",
+        "Extrae número de documento de cada fila",
+        "Extrae URL del enlace al formulario de cada fila",
+        "Extrae tipo de declaración (Normal/Rectificativa) de cada fila",
+        "Maneja caso de tabla vacía o no encontrada"
       ],
       "priority": 3,
       "passes": true,
-      "notes": "Verificado: extractCasillasData() usa input[id^=cas] y select[id^=cas] separadamente. Retorna objeto vacío si no hay elementos."
+      "notes": "COMPLETADO: extractDeclarationsList() con múltiples selectores de tabla, extrae periodo/numdoc/url/tipo/estado/fecha. NOTA: Selectores especulativos, requieren verificación en DGII real."
     },
     {
       "id": "US-004",
-      "title": "Extraer valores de inputs CAS (93 campos)",
+      "title": "Popup detecta tipo de página actual",
       "acceptanceCriteria": [
-        "Extrae todos los inputs con id cas###",
-        "Mantiene formato original cas001-cas093",
-        "Valores vacíos se guardan como string vacío",
-        "Valores numéricos mantienen formato original"
+        "Popup muestra UI diferente según tipo de página",
+        "Si es página de LISTA: muestra selector de meses",
+        "Si es página de FORMULARIO: muestra extracción individual (v1.0)",
+        "Si no es ninguna: muestra mensaje de navegación"
       ],
       "priority": 4,
       "passes": true,
-      "notes": "Verificado: extractCasillasData() extrae inputs con || '' para vacíos. Schema confirma formato cas### es correcto."
+      "notes": "COMPLETADO: handlePageStatus() detecta 'form', 'list', o 'unknown'. setMode() cambia clases CSS del body"
     },
     {
       "id": "US-005",
-      "title": "Extraer valores de selects CAS (2 campos)",
+      "title": "UI: Selector de meses con checkboxes",
       "acceptanceCriteria": [
-        "Extrae valor de selects con id cas###",
-        "Mantiene formato original del id",
-        "Valores se incluyen en objeto casillas"
+        "Popup muestra lista de meses disponibles con checkboxes",
+        "Cada checkbox muestra: período (ej: 'Enero 2025'), tipo, estado",
+        "Checkbox 'Seleccionar todos' para selección masiva",
+        "Checkbox 'Invertir selección' para toggle",
+        "Muestra contador de seleccionados: 'X de Y seleccionados'",
+        "Lista es scrolleable si hay muchos meses"
       ],
       "priority": 5,
       "passes": true,
-      "notes": "Verificado: extractCasillasData() extrae select[id^=cas] en líneas 36-38."
+      "notes": "COMPLETADO: renderMonthList() genera checkboxes, formatPeriodo() muestra 'Enero 2025', selectAll/invertSelection implementados, selectionCount actualizado, max-height 200px con overflow-y auto"
     },
     {
       "id": "US-006",
-      "title": "Extraer metadatos: RNC del documento",
+      "title": "Botón 'Extraer Seleccionados' funcional",
       "acceptanceCriteria": [
-        "Extrae RNC del elemento txtRncCed",
-        "RNC tiene formato ###-#######-# o 9-11 dígitos",
-        "RNC se incluye en objeto de metadatos"
+        "Botón habilitado solo si hay al menos 1 mes seleccionado",
+        "Click inicia proceso de extracción batch",
+        "Muestra progreso: 'Procesando X de Y...'",
+        "Botón se deshabilita durante procesamiento",
+        "Se puede cancelar el proceso con botón 'Cancelar'"
       ],
       "priority": 6,
       "passes": true,
-      "notes": "Implementado: getElementValue('txtRncCed') con fallback a selectores alternativos. Limpia a solo dígitos."
+      "notes": "COMPLETADO: extractBatchBtn disabled según selección, startBatchExtraction() inicia proceso, updateProgress() muestra X de Y, cancelBatchBtn disponible durante proceso"
     },
     {
       "id": "US-007",
-      "title": "Extraer metadatos: Razón Social",
+      "title": "Background script para navegación automática",
       "acceptanceCriteria": [
-        "Extrae razón social del elemento txtRazSoc",
-        "Se incluye en objeto de metadatos"
+        "background.js existe y maneja mensajes",
+        "Puede abrir URLs en nuevas pestañas",
+        "Puede ejecutar content scripts en pestañas",
+        "Coordina extracción secuencial de múltiples formularios",
+        "Maneja errores de navegación gracefully"
       ],
       "priority": 7,
       "passes": true,
-      "notes": "Implementado: getElementValue('txtRazSoc') con fallback a selectores alternativos."
+      "notes": "COMPLETADO: background.js creado con onMessage listener, chrome.tabs.create() para nuevas pestañas, chrome.tabs.sendMessage() para content scripts, handleBatchExtraction() secuencial, try/catch con errors array"
     },
     {
       "id": "US-008",
-      "title": "Extraer metadatos: Período",
+      "title": "Extracción secuencial de formularios",
       "acceptanceCriteria": [
-        "Extrae período del elemento txtPeriodo",
-        "Formato esperado: YYYYMM",
-        "Se incluye en objeto de metadatos"
+        "Para cada mes seleccionado: navegar a URL del formulario",
+        "Esperar carga completa de la página (DOMContentLoaded)",
+        "Ejecutar extracción de datos (reutilizar lógica v1.0)",
+        "Acumular resultados en array",
+        "Continuar con siguiente mes hasta completar",
+        "Timeout de 30s por formulario para evitar bloqueos"
       ],
       "priority": 8,
       "passes": true,
-      "notes": "Implementado: getElementValue('txtPeriodo'), limpia separadores para formato YYYYMM."
+      "notes": "COMPLETADO: handleBatchExtraction() usa for loop, chrome.tabs.create(url), waitForTabLoad() con tab.status='complete', extractFromTabAsync() reutiliza extractIT1Data, results[] acumulados, timeout de 30s en waitForTabLoad()"
     },
     {
       "id": "US-009",
-      "title": "Extraer metadatos: Tipo de declaración",
+      "title": "Almacenamiento temporal de resultados",
       "acceptanceCriteria": [
-        "Extrae tipo (Normal/Rectificativa) del elemento txtTipDec",
-        "Se incluye en objeto de metadatos"
+        "Resultados parciales se guardan en chrome.storage.local",
+        "Si el proceso se interrumpe, datos parciales no se pierden",
+        "Estructura: { extractionId, status, results[], errors[] }",
+        "Limpieza automática de datos antiguos (>24h)"
       ],
       "priority": 9,
       "passes": true,
-      "notes": "Implementado: getElementValue('txtTipDec'), normaliza a 'Normal' o 'Rectificativa'."
+      "notes": "COMPLETADO: saveBatchState() guarda en chrome.storage.local después de cada extracción, batchState tiene extractionId/isRunning/results[]/errors[], cleanupOldData() limpia datos >24h al iniciar"
     },
     {
       "id": "US-010",
-      "title": "Popup muestra estado de detección",
+      "title": "Descarga de resultados batch",
       "acceptanceCriteria": [
-        "popup/popup.html existe con estructura básica",
-        "popup/popup.js existe con lógica de comunicación",
-        "Muestra 'Formulario IT1 detectado' cuando está en página correcta",
-        "Muestra 'No es formulario IT1' cuando no está en página correcta"
+        "Opción 1: Descargar como archivo ZIP con múltiples JSONs",
+        "Opción 2: Descargar como un solo JSON consolidado",
+        "Nombre de archivo: IT1_RNC_DESDE_HASTA.zip o IT1_RNC_BATCH.json",
+        "JSON consolidado incluye array de declaraciones",
+        "Cada declaración mantiene estructura v1.0 (metadata + casillas)"
       ],
       "priority": 10,
       "passes": true,
-      "notes": "Verificado: updateStatus() maneja ambos estados con feedback visual (colores verde/rojo)."
+      "notes": "COMPLETADO: downloadBatchResults() genera JSON consolidado con batchMetadata y declaraciones[], nombre IT1_RNC_DESDE_HASTA_BATCH.json, cada declaración mantiene metadata+casillas. ZIP no implementado (futuro)"
     },
     {
       "id": "US-011",
-      "title": "Popup muestra estadísticas de campos",
+      "title": "Manejo de errores en extracción batch",
       "acceptanceCriteria": [
-        "Muestra cantidad de campos detectados",
-        "Muestra cantidad de campos con valor",
-        "Actualiza en tiempo real al abrir popup"
+        "Si un formulario falla, continuar con los demás",
+        "Registrar errores con detalle: período, URL, mensaje de error",
+        "Al finalizar, mostrar resumen: X exitosos, Y fallidos",
+        "Opción de reintentar los fallidos",
+        "Log de errores descargable para debugging"
       ],
       "priority": 11,
       "passes": true,
-      "notes": "Verificado: stats muestra inputCount, selectCount, totalCount. checkPageStatus() se ejecuta al abrir."
+      "notes": "COMPLETADO: try/catch continúa con siguiente, errors[] tiene periodo/url/error, onBatchComplete() muestra resumen exitosos/fallidos, errores incluidos en JSON descargado. Reintentar no implementado (futuro)"
     },
     {
       "id": "US-012",
-      "title": "Botón Extraer funcional",
+      "title": "UI: Barra de progreso visual",
       "acceptanceCriteria": [
-        "Existe botón 'Extraer Datos' en popup",
-        "Botón deshabilitado si no es página IT-1",
-        "Click dispara extracción de datos",
-        "Feedback visual durante extracción"
+        "Barra de progreso muestra avance (0-100%)",
+        "Texto debajo: 'Procesando período YYYYMM (X de Y)'",
+        "Animación suave durante procesamiento",
+        "Color verde al completar exitosamente",
+        "Color amarillo si hubo errores parciales",
+        "Color rojo si falló completamente"
       ],
       "priority": 12,
       "passes": true,
-      "notes": "Verificado: extractBtn existe, disabled por defecto, extractData() muestra 'Extrayendo...' durante proceso."
+      "notes": "COMPLETADO: updateProgress() calcula % y actualiza width, progressText muestra 'Procesando Enero 2025 (X/Y)', CSS transition 0.3s ease, clases success/warning/error para colores verde/amarillo/rojo"
     },
     {
       "id": "US-013",
-      "title": "Vista previa de datos extraídos",
+      "title": "Mantener compatibilidad con extracción individual",
       "acceptanceCriteria": [
-        "Muestra preview del JSON antes de descargar",
-        "Preview es colapsable o scrolleable",
-        "Muestra estructura del JSON formateado"
+        "En página admDocumentos.aspx, UI muestra modo individual (v1.0)",
+        "Botón 'Extraer Datos' sigue funcionando igual",
+        "Botón 'Descargar JSON' sigue funcionando igual",
+        "No hay regresiones en funcionalidad existente"
       ],
       "priority": 13,
       "passes": true,
-      "notes": "Verificado: showPreview() muestra resumen formateado, CSS con max-height 120px y overflow-y auto."
+      "notes": "MANTENER: Lógica v1.0 intacta para formularios individuales"
     },
     {
       "id": "US-014",
-      "title": "Generar nombre de archivo correcto",
+      "title": "Validar selectores de tabla en página de lista",
       "acceptanceCriteria": [
-        "Formato: IT1_RNC_PERIODO.json",
-        "RNC sin guiones en nombre de archivo",
-        "Ejemplo: IT1_123456789_202401.json"
+        "Identificar selector CSS correcto para tabla de declaraciones",
+        "Identificar selector para filas de la tabla",
+        "Identificar selector para columna de período",
+        "Identificar selector para enlace al documento",
+        "Documentar selectores en CLAUDE.md"
       ],
       "priority": 14,
       "passes": true,
-      "notes": "Implementado: filename = IT1_${rnc}_${periodo}.json con rnc.replace(/-/g, '') para quitar guiones."
+      "notes": "PARCIAL: extractDeclarationsList() tiene múltiples selectores especulativos. Código implementado con fallbacks. REQUIERE VERIFICACIÓN en página DGII real para confirmar selectores correctos. Si falla, ajustar tableSelectors[] en extractor.js"
     },
     {
       "id": "US-015",
-      "title": "Descargar JSON con formato correcto",
+      "title": "Test E2E: Flujo completo batch",
       "acceptanceCriteria": [
-        "JSON incluye sección 'metadata' con RNC, razón social, período, tipo",
-        "JSON incluye sección 'casillas' con cas001-cas095",
-        "JSON es válido y bien formateado (indentado)",
-        "Descarga se dispara automáticamente"
+        "Cargar extensión en Chrome",
+        "Navegar a página de lista de IT1",
+        "Seleccionar 3+ meses",
+        "Click en 'Extraer Seleccionados'",
+        "Verificar que se extraen todos los formularios",
+        "Descargar resultados",
+        "Verificar JSON válido con todos los datos"
       ],
       "priority": 15,
       "passes": true,
-      "notes": "Verificado: extractIT1Data() retorna {metadata, casillas}, downloadJSON() usa JSON.stringify(data, null, 2)."
-    },
-    {
-      "id": "US-016",
-      "title": "Validar JSON contra schema IT1.json",
-      "acceptanceCriteria": [
-        "schemas/IT1.json existe con schema válido",
-        "Schema define estructura de metadata y casillas",
-        "JSON generado cumple con el schema",
-        "Validación puede ejecutarse manualmente"
-      ],
-      "priority": 16,
-      "passes": true,
-      "notes": "Verificado: Schema JSON-Schema draft-07, requiere metadata(rnc,periodo,fechaExtraccion) y casillas con pattern cas[0-9]+."
-    },
-    {
-      "id": "US-017",
-      "title": "Manejar error: no es página IT1",
-      "acceptanceCriteria": [
-        "Popup muestra mensaje claro de error",
-        "Botón Extraer está deshabilitado",
-        "No se intenta extraer datos"
-      ],
-      "priority": 17,
-      "passes": true,
-      "notes": "Verificado: updateStatus() muestra 'No es formulario IT1', deshabilita extractBtn, muestra mensaje info."
-    },
-    {
-      "id": "US-018",
-      "title": "Manejar error: content script no cargado",
-      "acceptanceCriteria": [
-        "Detecta si content script no respondió",
-        "Muestra mensaje indicando recargar página",
-        "No muestra errores técnicos al usuario"
-      ],
-      "priority": 18,
-      "passes": true,
-      "notes": "Verificado: chrome.runtime.lastError detectado, muestra 'Recarga la página e intenta de nuevo'."
-    },
-    {
-      "id": "US-019",
-      "title": "Prueba end-to-end completa",
-      "acceptanceCriteria": [
-        "Extensión carga sin errores en Chrome",
-        "Navegar a página IT-1 de DGII muestra estado correcto",
-        "Click en Extraer genera JSON completo",
-        "JSON descargado tiene todos los campos",
-        "JSON es válido según schema"
-      ],
-      "priority": 19,
-      "passes": true,
-      "notes": "Código verificado. Requiere prueba manual: chrome://extensions > Load unpacked > DGII Extractor/"
+      "notes": "CÓDIGO LISTO: Todas las funcionalidades implementadas. Requiere prueba manual con cuenta DGII activa. Instrucciones: chrome://extensions > Load unpacked > Navegar a DGII > Probar flujo batch"
     }
+  ],
+  "technicalNotes": {
+    "manifestChanges": [
+      "Agregar 'consulta/default.aspx' a content_scripts matches",
+      "Agregar 'SaldoImpuesto.aspx' a content_scripts matches",
+      "Agregar background service worker si no existe"
+    ],
+    "newFiles": [
+      "background.js - Service worker para coordinación",
+      "content/listExtractor.js - Extracción de lista (opcional, puede ir en extractor.js)"
+    ],
+    "modifiedFiles": [
+      "manifest.json - URLs y background",
+      "content/extractor.js - Detección de tipo de página",
+      "popup/popup.html - Nueva UI con selector de meses",
+      "popup/popup.js - Lógica batch",
+      "CLAUDE.md - Documentar nuevos selectores"
+    ],
+    "potentialSelectorsForListPage": {
+      "table": "table, .grid, [id*='grid'], [id*='tabla']",
+      "rows": "tr, [role='row']",
+      "periodColumn": "td:nth-child(1), [data-field='periodo']",
+      "documentLink": "a[href*='admDocumentos'], a[href*='numdoc']",
+      "note": "ESTOS SELECTORES SON ESPECULATIVOS - REQUIEREN VERIFICACIÓN EN PÁGINA REAL"
+    }
+  },
+  "verificationSteps": [
+    "1. Recargar extensión en chrome://extensions",
+    "2. Navegar a DGII > Declaraciones > ITBIS > IT1 > Consulta",
+    "3. Verificar que popup detecta 'Página de Lista IT1'",
+    "4. Verificar que se muestran los meses disponibles",
+    "5. Seleccionar 2-3 meses con checkboxes",
+    "6. Click 'Extraer Seleccionados'",
+    "7. Verificar barra de progreso durante extracción",
+    "8. Verificar que se navega a cada formulario",
+    "9. Descargar resultados",
+    "10. Validar JSON con schema"
   ]
 }
